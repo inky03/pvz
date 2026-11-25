@@ -191,6 +191,12 @@ function table.shuffle(tbl) -- https://gist.github.com/Uradamus/10323382
 	return tbl
 end
 
+function table.resize(tbl, size, pad)
+	while #tbl > size do table.remove(tbl) end
+	while #tbl < size do table.insert(tbl, pad) end
+	return tbl
+end
+
 table.unpack = unpack
 
 
