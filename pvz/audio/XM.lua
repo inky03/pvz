@@ -106,7 +106,7 @@ function XM.load(path)
 	end
 	
 	--local s = love.audio.newQueueableSource(44100, 16, 1, 64) TEST
-	for i, instrument in ipairs({xm.instruments[1], xm.instruments[2]}) do
+	for i, instrument in ipairs(xm.instruments) do
 		local instrumentDataOffset = bytePos
 		instrumentDataOffset = (instrumentDataOffset + readByte(U32))
 		
@@ -114,14 +114,14 @@ function XM.load(path)
 		readByte(U32, 1)
 		local samples = readByte(U32, 2)
 		
-		if samples > 0xffff then error('Overflow') end
+		if samples > 96 then error('Overflow') end
 		
 		instrument.samples = table.populate(samples, TrackerSample:new())
 		
+		local sampleDataOffset = bytePos
+		sampleDataOffset = (sampleDataOffset + readByte(U32))
+		
 		if samples > 0 then
-			local sampleDataOffset = bytePos
-			sampleDataOffset = (sampleDataOffset + readByte(U32))
-			
 			for i = 1, 96 do instrument.sampleMap[i] = instrument.samples[readByte(U32, 1) + 1] end
 			
 			for i = 1, (48 / 4) do table.insert(instrument.volume.envelope, { frame = readByte(U32, 2); y = readByte(U32, 2); }) end
@@ -148,7 +148,8 @@ function XM.load(path)
 			instrument.fadeOut = readByte(U32, 2)
 			readByte(STRING, 22)
 			
-			--bytePos = sampleDataOffset
+			-- trace(instrument.instrumentName)
+			
 			for i, sample in ipairs(instrument.samples) do
 				sample.sampleCount, sample.loopStart, sample.loopEnd = readByte(U32), readByte(U32), readByte(U32)
 				sample.volume, sample.fine = readByte(U32, 1), readByte(S32, 1)
@@ -175,9 +176,11 @@ function XM.load(path)
 					for i = 0, (sample.sampleCount - 1) do
 						local delta = readByte(S32, sample.bits / 8)
 						value = (math.wrap(value + delta, -0x8000, 0x8000) / 0x8000 * 4) -- idk what the volume math is(cries)
+						
 						soundData:setSample(i, value)
 					end
-					--s:queue(soundData)
+					
+					-- if i == math.floor(#instrument.samples / 2) then s:queue(soundData) end
 				end
 			end
 		end
