@@ -12,7 +12,7 @@ function TrackerFormat:init(moduleName)
 	self.songLength = 1
 	
 	self.ticksPerRow = 5
-	self.bpm = 100
+	self.tempo = 100
 	
 	self.channelCount = 4
 	self.instruments = {}

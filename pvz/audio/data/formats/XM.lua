@@ -41,15 +41,15 @@ function XM.load(path)
 	
 	xm.channelCount = readByte(U32, 2)
 	if xm.channelCount > 256 then error('Too many channels') end
-	for i = 1, readByte(U32, 2) do table.insert(xm.patterns, { rows = table.populate(xm.channelCount, {}); }) if #xm.patterns > 256 then error('Too many patterns') end end
+	for i = 1, readByte(U32, 2) do table.insert(xm.patterns, { rows = table.populate(xm.channelCount, {}); rowCount = 0; }) if #xm.patterns > 256 then error('Too many patterns') end end
 	for i = 1, readByte(U32, 2) do table.insert(xm.instruments, TrackerInstrument:new()) if #xm.instruments > 256 then error('Too many instruments') end end
 	
 	readByte(U32, 2)
 	
 	xm.ticksPerRow = readByte(U32, 2)
-	xm.bpm = readByte(U32, 2)
+	xm.tempo = readByte(U32, 2)
 	
-	for i = 1, xm.songLength do table.insert(xm.patternOrder, readByte(U32, 1)) end
+	for i = 1, xm.songLength do table.insert(xm.patternOrder, readByte(U32, 1) + 1) end
 	
 	bytePos = patternOffset
 	
@@ -81,7 +81,7 @@ function XM.load(path)
 			}
 			
 			if packed and (bit.band(msb, 0x01) ~= 0) then note.note = readByte(U32, 1) end
-			if not packed or (bit.band(msb, 0x02) ~= 0) then note.instrument = xm.instruments[readByte(U32, 1) + 1] end
+			if not packed or (bit.band(msb, 0x02) ~= 0) then note.instrument = xm.instruments[readByte(U32, 1)] end
 			if not packed or (bit.band(msb, 0x04) ~= 0) then note.volume = readByte(U32, 1) end
 			if not packed or (bit.band(msb, 0x08) ~= 0) then note.effect = readByte(U32, 1) end
 			if not packed or (bit.band(msb, 0x10) ~= 0) then note.param = readByte(U32, 1) end
@@ -96,6 +96,8 @@ function XM.load(path)
 				if row > rows then break end
 			end
 		end
+		
+		pattern.rowCount = rows
 	end
 	
 	-- local s = love.audio.newQueueableSource(44100, 16, 1, 64) --TEST
@@ -147,7 +149,7 @@ function XM.load(path)
 				sample.sampleCount, sample.loopStart, sample.loopEnd = readByte(U32), readByte(U32), readByte(U32)
 				sample.volume, sample.fine = readByte(U32, 1), readByte(S32, 1)
 				local type = readByte(U32, 1)
-				sample.pan, sample.relativeNote, sample._packing = readByte(U32, 1), readByte(U32, 1), readByte(U32, 1)
+				sample.pan, sample.relativeNote, sample._packing = readByte(U32, 1), readByte(S32, 1), readByte(U32, 1)
 				sample.sampleCount = (sample.sampleCount * 8 / sample.bits)
 				sample.sampleName = readByte(STRING, 22):rtrim()
 				
