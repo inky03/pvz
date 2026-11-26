@@ -118,7 +118,11 @@ end
 function TrackerChannel:processEffect(effect, param)
 	if param == TrackerNote.NONE then return end
 	
-	if effect == 0x03 then -- porta slide
+	if effect == 0x01 then -- porta up
+		self.currentNote = (self.currentNote + param / 8)
+	elseif effect == 0x02 then -- porta down
+		self.currentNote = (self.currentNote - param / 8)
+	elseif effect == 0x03 then -- porta slide
 		if self.portaNote == TrackerNote.NONE then
 			self.portaNote = self.currentNote
 		end
