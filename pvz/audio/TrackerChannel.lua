@@ -12,9 +12,9 @@ function TrackerChannel:init(id, sound)
 	self.on = false
 	
 	self.currentSample, self.currentInstrument = nil, nil
-	self.source = love.audio.newQueueableSource(44100, 16, 1, 2)
+	self.source = love.audio.newQueueableSource(8363, 16, 1, 2)
 	
-	self.baseNote = TrackerNote.stringToNote('E-7') -- ??? lol
+	self.baseNote = TrackerNote.KEY.C5
 end
 
 function TrackerChannel:play(note) -- todo dont freaking tie this to xm(if i ever add support for more formats anyway)
@@ -112,7 +112,7 @@ function TrackerChannel:updateSource(dt)
 	end
 	
 	self.source:setVolume(self.sound.channelMute[self.id] and 0 or (self.fadeOutVolume / 56636 * envelopeVolume / 64 * sample.volume / 64 * self.volume / 64 * self.sound.channelVolume[self.id] / 64))
-	self.source:setPitch(TrackerNote.noteToPitch(self.currentNote + (sample.fine - 100) / 0x80 + sample.relativeNote - self.baseNote))
+	self.source:setPitch(TrackerNote.noteToPitch(self.currentNote + sample.fine / 0x80 + sample.relativeNote - self.baseNote))
 end
 
 function TrackerChannel:processEffect(effect, param)

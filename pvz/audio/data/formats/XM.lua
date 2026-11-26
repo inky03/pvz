@@ -156,7 +156,7 @@ function XM.load(path)
 				sample.bytes = (sample.bits / 8)
 				sample.loopEnd = (sample.loopStart + sample.loopEnd)
 				
-				if sample.sampleCount > 0 then sample.soundData = love.sound.newSoundData(sample.sampleCount / sample.bytes, 44100, sample.bits, 1) end
+				if sample.sampleCount > 0 then sample.soundData = love.sound.newSoundData(sample.sampleCount / sample.bytes, 8363, sample.bits, 1) end
 			end
 			
 			for i, sample in ipairs(instrument.samples) do

@@ -22,6 +22,10 @@ function TrackerSound:init(container)
 	self:setSongIndex(1)
 end
 
+function TrackerSound:setTempo(tempo, ticksPerRow)
+	self.tempo, self.ticksPerRow = (tempo or container.tempo), (ticksPerRow or container.ticksPerRow)
+end
+
 function TrackerSound:soloChannel(index)
 	for i = 1, self.channelCount do self.channelMute[i] = (i ~= index) end
 end

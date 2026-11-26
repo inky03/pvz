@@ -1,13 +1,21 @@
 local TrackerNote = class('TrackerNote')
 
-TrackerNote.keys = { 'C-' ; 'C#' ; 'D-' ; 'D#' ; 'E-' ; 'F-' ; 'F#' ; 'G-' ; 'G#' ; 'A-' ; 'A#' ; 'B-' }
+TrackerNote.keyStrings = { 'C-' ; 'C#' ; 'D-' ; 'D#' ; 'E-' ; 'F-' ; 'F#' ; 'G-' ; 'G#' ; 'A-' ; 'A#' ; 'B-' }
+
 TrackerNote.NONE = 0
 TrackerNote.OFF = 97
+TrackerNote.KEY = {}
+
+for i = 1, 96 do
+	local key = TrackerNote.keyStrings[(i - 1) % #TrackerNote.keyStrings + 1]:gsub('%-', ''):gsub('#', 'S')
+	TrackerNote.KEY[key .. math.ceil(i / 12)] = i
+end
 
 function TrackerNote.stringToNote(str)
 	local str = (str and str:upper() or '')
 	
-	for i, sub in ipairs(TrackerNote.keys) do
+	if TrackerNote.keyStrings[str] then return TrackerNote.keyStrings[str] end
+	for i, sub in ipairs(TrackerNote.keyStrings) do
 		if str:find(sub:gsub('%-', '%%-')) then -- die
 			return (i + tonumber(str:sub(#sub + 1)) * 12 - 12)
 		end
@@ -19,7 +27,7 @@ function TrackerNote.noteToString(note)
 	if note == 0 then
 		return 'No note'
 	elseif note < 97 then
-		return (TrackerNote.keys[(note - 1) % #TrackerNote.keys + 1] .. math.ceil(note / #TrackerNote.keys))
+		return (TrackerNote.keyStrings[(note - 1) % 12 + 1] .. math.ceil(note / 12))
 	elseif note == 97 then
 		return 'Note off'
 	end
