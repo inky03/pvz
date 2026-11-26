@@ -1,3 +1,4 @@
+ffi = require 'ffi'
 bit = require 'bit'
 utils = require 'utils'
 require 'table.clear'
@@ -33,3 +34,6 @@ Cutscene = require 'pvz.lawn.Cutscene'
 Projectile = require 'pvz.lawn.Projectile'
 Collectible = require 'pvz.lawn.Collectible'
 Challenge = require 'pvz.lawn.states.Challenge'
+
+XM = require 'pvz.audio.data.formats.XM'
+TrackerPlayback = require 'pvz.audio.TrackerPlayback'

@@ -1,26 +1,9 @@
-TrackerChannel = require 'pvz.audio.TrackerChannel'
-TrackerNote = require 'pvz.audio.TrackerNote'
-TrackerSample = require 'pvz.audio.TrackerSample'
-TrackerPattern = require 'pvz.audio.TrackerPattern'
-TrackerInstrument = require 'pvz.audio.TrackerInstrument'
-
 local XM = class('XM')
 
 function XM:init(moduleName)
-	self.moduleName = (moduleName or 'unknown')
-	self.trackerName = 'unknown'
+	TrackerFormat.init(self, moduleName)
+	
 	self.version = { minor = 0; major = 0; }
-	
-	self.restartPosition = 0
-	self.songLength = 1
-	
-	self.ticksPerRow = 5
-	self.bpm = 100
-	
-	self.instruments = {}
-	self.channels = {}
-	self.patterns = {}
-	self.patternOrder = {}
 end
 
 local U32, S32, F32, STRING = 0, 1, 2, 3
@@ -56,8 +39,9 @@ function XM.load(path)
 	
 	if xm.songLength < 1 or xm.songLength > 256 then error(('Invalid song length %d'):format(xm.songLength)) end
 	
-	for i = 1, readByte(U32, 2) do table.insert(xm.channels, TrackerChannel:new()) if #xm.channels > 256 then error('Too many channels') end end
-	for i = 1, readByte(U32, 2) do table.insert(xm.patterns, TrackerPattern:new(#xm.channels)) if #xm.patterns > 256 then error('Too many patterns') end end
+	xm.channelCount = readByte(U32, 2)
+	if xm.channelCount > 256 then error('Too many channels') end
+	for i = 1, readByte(U32, 2) do table.insert(xm.patterns, { rows = table.populate(xm.channelCount, {}); }) if #xm.patterns > 256 then error('Too many patterns') end end
 	for i = 1, readByte(U32, 2) do table.insert(xm.instruments, TrackerInstrument:new()) if #xm.instruments > 256 then error('Too many instruments') end end
 	
 	readByte(U32, 2)
@@ -81,13 +65,20 @@ function XM.load(path)
 		
 		if rows > 256 or size > 0xffff then error('Overflow') end
 		
-		local row = 1
-		local channel = 1
-		while (row <= rows and bytePos < patternDataOffset + size) do
+		local row, channel = 1, 1
+		while (bytePos < patternDataOffset + size) do
 			local msb = readByte(U32, 1)
 			
 			local packed = (bit.band(msb, 0x80) ~= 0)
-			local note = TrackerNote:new(packed and 0 or msb, channel)
+			local note = {
+				note = (packed and 0 or msb);
+				channel = channel;
+				
+				instrument = nil;
+				volume = 0;
+				effect = 0;
+				param = 0;
+			}
 			
 			if packed and (bit.band(msb, 0x01) ~= 0) then note.note = readByte(U32, 1) end
 			if not packed or (bit.band(msb, 0x02) ~= 0) then note.instrument = xm.instruments[readByte(U32, 1) + 1] end
@@ -95,17 +86,19 @@ function XM.load(path)
 			if not packed or (bit.band(msb, 0x08) ~= 0) then note.effect = readByte(U32, 1) end
 			if not packed or (bit.band(msb, 0x10) ~= 0) then note.param = readByte(U32, 1) end
 			
-			table.insert(pattern.rows[channel], note)
+			pattern.rows[channel][row] = note
 			
 			channel = (channel + 1)
-			if channel > #xm.channels then
-				channel = (channel % #xm.channels)
+			if channel > xm.channelCount then
+				channel = (channel % xm.channelCount)
 				row = (row + 1)
+				
+				if row > rows then break end
 			end
 		end
 	end
 	
-	--local s = love.audio.newQueueableSource(44100, 16, 1, 64) TEST
+	-- local s = love.audio.newQueueableSource(44100, 16, 1, 64) --TEST
 	for i, instrument in ipairs(xm.instruments) do
 		local instrumentDataOffset = bytePos
 		instrumentDataOffset = (instrumentDataOffset + readByte(U32))
@@ -170,22 +163,25 @@ function XM.load(path)
 				elseif sample._packing == 0xad then
 					trace('adpcm')
 				else
-					local soundData = sample.soundData
+					local samples = ffi.cast('int' .. sample.bits .. '_t*', sample.soundData:getFFIPointer())
+					local bytes = (sample.bits / 8)
+					local up = ('<i' .. bytes)
 					
 					local value = 0
 					for i = 0, (sample.sampleCount - 1) do
-						local delta = readByte(S32, sample.bits / 8)
-						value = (math.wrap(value + delta, -0x8000, 0x8000) / 0x8000 * 4) -- idk what the volume math is(cries)
+						local delta = love.data.unpack(up, data:sub(bytePos + 1, bytePos + bytes))
+						value = ((value + delta + 0x8000) % 0x10000 - 0x8000) -- idk what the volume math is(cries)
+						bytePos = (bytePos + bytes)
 						
-						soundData:setSample(i, value)
+						samples[i] = value
 					end
 					
-					-- if i == math.floor(#instrument.samples / 2) then s:queue(soundData) end
+					-- if i == math.floor(#instrument.samples / 2) then s:queue(sample.soundData) end
 				end
 			end
 		end
 	end
-	--s:play()
+	-- s:play()
 	
 	return xm
 end

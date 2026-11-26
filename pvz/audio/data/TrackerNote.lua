@@ -2,16 +2,6 @@ local TrackerNote = class('TrackerNote')
 
 TrackerNote.keys = { 'C-' ; 'C#' ; 'D-' ; 'D#' ; 'E-' ; 'F-' ; 'F#' ; 'G-' ; 'G#' ; 'A-' ; 'A#' ; 'B' }
 
-function TrackerNote:init(note, channel)
-	self.note = note
-	self.channel = channel
-	
-	self.instrument = nil
-	self.volume = 0
-	self.effect = 0
-	self.param = 0
-end
-
 function TrackerNote.noteToString(note)
 	if note == 0 then
 		return 'No note'
