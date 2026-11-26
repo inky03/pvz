@@ -150,13 +150,13 @@ function XM.load(path)
 				sample.volume, sample.fine = readByte(U32, 1), readByte(S32, 1)
 				local type = readByte(U32, 1)
 				sample.pan, sample.relativeNote, sample._packing = readByte(U32, 1), readByte(S32, 1), readByte(U32, 1)
-				sample.sampleCount = (sample.sampleCount * 8 / sample.bits)
 				sample.sampleName = readByte(STRING, 22):rtrim()
 				
-				sample.loopType, sample.bits = bit.band(type, 0x01), (bit.band(type, 0x10) == 0 and 8 or 16)
-				if sample.sampleCount > 0 then sample.soundData = love.sound.newSoundData(sample.sampleCount, 44100, sample.bits, 1) end
+				sample.loopType, sample.bits = bit.band(type, 0b11), (bit.band(type, 0x10) == 0 and 8 or 16)
+				sample.bytes = (sample.bits / 8)
+				sample.loopEnd = (sample.loopStart + sample.loopEnd)
 				
-				instrument.samples[i] = sample
+				if sample.sampleCount > 0 then sample.soundData = love.sound.newSoundData(sample.sampleCount / sample.bytes, 44100, sample.bits, 1) end
 			end
 			
 			for i, sample in ipairs(instrument.samples) do
@@ -170,9 +170,9 @@ function XM.load(path)
 					local up = ('<i' .. bytes)
 					
 					local value = 0
-					for i = 0, (sample.sampleCount - 1) do
+					for i = 0, (sample.sampleCount / sample.bytes - 1) do
 						local delta = love.data.unpack(up, data:sub(bytePos + 1, bytePos + bytes))
-						value = ((value + delta + 0x8000) % 0x10000 - 0x8000) -- idk what the volume math is(cries)
+						value = ((value + delta + 0x8000) % 0x10000 - 0x8000)
 						bytePos = (bytePos + bytes)
 						
 						samples[i] = value

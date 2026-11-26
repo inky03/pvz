@@ -9,9 +9,10 @@ function TrackerSample:init(sampleName)
 end
 
 function TrackerSample:__tostring()
-	return ('TrackerSample(sampleName: %s, sampleCount: %d, volume: %d, fine: %d, pan: %d)'):format(
+	return ('TrackerSample(sampleName: %s, sampleCount: %d, loopType: %d, volume: %d, fine: %d, pan: %d)'):format(
 		self.sampleName,
 		self.sampleCount,
+		self.loopType,
 		self.volume, self.fine, self.pan
 	)
 end

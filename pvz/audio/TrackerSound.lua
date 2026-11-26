@@ -53,6 +53,10 @@ function TrackerSound:update(dt)
 	else
 		self:process(self.row, prevRow)
 	end
+	
+	for i = 1, self.channelCount do
+		self.channels[i]:update(dt)
+	end
 end
 
 function TrackerSound:process(row, prevRow)
