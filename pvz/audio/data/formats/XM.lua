@@ -157,6 +157,7 @@ function XM.load(path)
 				sample.loopEnd = (sample.loopStart + sample.loopEnd)
 				
 				if sample.sampleCount > 0 then sample.soundData = love.sound.newSoundData(sample.sampleCount, 8363, 16, 1) end
+				if sample.loopType == 2 then sample.bidiSoundData = love.sound.newSoundData((sample.loopEnd - sample.loopStart) * 2, 8363, 16, 1) end
 			end
 			
 			for i, sample in ipairs(instrument.samples) do
@@ -166,8 +167,7 @@ function XM.load(path)
 					trace('adpcm')
 				else
 					local samples = ffi.cast('int' .. sample.bits .. '_t*', sample.soundData:getFFIPointer())
-					local bytes = (sample.bits / 8)
-					local up = ('<i' .. bytes)
+					local bytes, up = sample.bytes, ('<i' .. sample.bytes)
 					
 					local value = 0
 					for i = 0, (sample.sampleCount / sample.bytes - 1) do
@@ -180,6 +180,16 @@ function XM.load(path)
 							samples[i * 2 + 1] = value
 						else
 							samples[i] = value
+						end
+					end
+					
+					if sample.loopType == 2 then
+						local bidiSamples = ffi.cast('int16_t*', sample.bidiSoundData:getFFIPointer())
+						local loopSampleCount = (sample.loopEnd - sample.loopStart)
+						
+						for i = 0, (loopSampleCount - 1) do
+							bidiSamples[i] = samples[loopSampleCount - i - 1]
+							bidiSamples[i + loopSampleCount] = samples[i]
 						end
 					end
 					

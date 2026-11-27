@@ -6,6 +6,8 @@ function TrackerSample:init(sampleName)
 	self.sampleCount, self.loopStart, self.loopEnd = 0, 0, 0
 	self.volume, self.fine, self.pan, self.relativeNote = 64, 0, 0, 0
 	self.loopType, self.bits = 0, 16
+	
+	self.soundData, self.loopSoundData = nil, nil
 end
 
 function TrackerSample:__tostring()

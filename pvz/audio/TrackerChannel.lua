@@ -109,7 +109,15 @@ function TrackerChannel:updateSource(dt)
 		if not self.on then self.fadeOutVolume = math.max(self.fadeOutVolume - dt * instrument.fadeOut, 0) end
 		
 		if self.source:getFreeBufferCount() > 0 and sample.loopType ~= 0 and sample.loopStart > 0 and sample.loopEnd > sample.loopStart then
-			self.source:queue(sample.soundData, TrackerChannel.roundSample(sample.loopStart / sample.bytes, sample.bytes), TrackerChannel.roundSample((sample.loopEnd - sample.loopStart) / sample.bytes, sample.bytes))
+			if sample.bidiSoundData then
+				self.source:queue(sample.bidiSoundData)
+			else
+				self.source:queue(
+					sample.soundData,
+					TrackerChannel.roundSample(sample.loopStart / sample.bytes, sample.bytes),
+					TrackerChannel.roundSample((sample.loopEnd - sample.loopStart) / sample.bytes, sample.bytes)
+				)
+			end
 		end
 	end
 	
