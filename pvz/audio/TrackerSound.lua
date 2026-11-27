@@ -64,9 +64,9 @@ function TrackerSound:update(dt)
 end
 
 function TrackerSound:process(row, prevRow)
-	local curRow, toRow = math.ceil(prevRow - 1), math.ceil(row - 1)
+	local curRow, toRow = math.ceil(prevRow - 1), math.floor(row - 1)
 	
-	while curRow < toRow do
+	while curRow <= toRow do
 		curRow = (curRow + 1)
 		
 		for i = 1, self.channelCount do

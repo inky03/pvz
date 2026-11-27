@@ -156,7 +156,7 @@ function XM.load(path)
 				sample.bytes = (sample.bits / 8)
 				sample.loopEnd = (sample.loopStart + sample.loopEnd)
 				
-				if sample.sampleCount > 0 then sample.soundData = love.sound.newSoundData(sample.sampleCount / sample.bytes, 8363, sample.bits, 1) end
+				if sample.sampleCount > 0 then sample.soundData = love.sound.newSoundData(sample.sampleCount, 8363, 16, 1) end
 			end
 			
 			for i, sample in ipairs(instrument.samples) do
@@ -172,10 +172,15 @@ function XM.load(path)
 					local value = 0
 					for i = 0, (sample.sampleCount / sample.bytes - 1) do
 						local delta = love.data.unpack(up, data:sub(bytePos + 1, bytePos + bytes))
-						value = ((value + delta + 0x8000) % 0x10000 - 0x8000)
+						value = (value + delta)
 						bytePos = (bytePos + bytes)
 						
-						samples[i] = value
+						if sample.bytes == 1 then
+							samples[i * 2] = value
+							samples[i * 2 + 1] = value
+						else
+							samples[i] = value
+						end
 					end
 					
 					-- if i == math.floor(#instrument.samples / 2) then s:queue(sample.soundData) end
