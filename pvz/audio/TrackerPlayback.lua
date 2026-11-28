@@ -12,8 +12,9 @@ function TrackerPlayback.play(sound)
 end
 
 function TrackerPlayback.update(dt)
-	for _, sound in ipairs(TrackerPlayback:getInstance().sounds) do
-		sound:update(dt)
+	local sounds = TrackerPlayback:getInstance().sounds
+	for i = 1, #sounds do
+		sounds[i]:update(dt)
 	end
 end
 

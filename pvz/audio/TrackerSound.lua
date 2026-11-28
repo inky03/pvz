@@ -45,7 +45,7 @@ end
 
 function TrackerSound:update(dt)
 	local prevRow = self.row
-	self.row = (self.row + dt / (2.5 / self.tempo * self.ticksPerRow)) -- hello https://modarchive.org/forums/index.php?topic=2095.0
+	self.row = (self.row + dt * self.tempo / 2.5 / self.ticksPerRow) -- hello https://modarchive.org/forums/index.php?topic=2095.0
 	
 	if self.row > self.pattern.rowCount then
 		self:process(self.pattern.rowCount, prevRow)

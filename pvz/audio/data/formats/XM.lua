@@ -6,11 +6,13 @@ function XM:init(moduleName)
 	self.version = { minor = 0; major = 0; }
 end
 
+function XM.fromPath(path) -- well TODO the same with the other data classes (or jsut phase this out)
+	return XM.load(Cache.openFile(path, 'r'):read())
+end
+
 local U32, S32, F32, STRING = 0, 1, 2, 3
-function XM.load(path)
+function XM.load(data)
 	local bytePos = 0
-	
-	local data = Cache.openFile(path, 'r'):read()
 	local function readByte(kind, count) -- todo parity and rewirte this stupid function i guess
 		local prevByte, count = bytePos, (count or 4)
 		
@@ -157,7 +159,6 @@ function XM.load(path)
 				sample.loopEnd = (sample.loopStart + sample.loopEnd)
 				
 				if sample.sampleCount > 0 then sample.soundData = love.sound.newSoundData(sample.sampleCount, 8363, 16, 1) end
-				if sample.loopType == 2 then sample.bidiSoundData = love.sound.newSoundData((sample.loopEnd - sample.loopStart) * 2, 8363, 16, 1) end
 			end
 			
 			for i, sample in ipairs(instrument.samples) do
@@ -184,12 +185,14 @@ function XM.load(path)
 					end
 					
 					if sample.loopType == 2 then
-						local bidiSamples = ffi.cast('int16_t*', sample.bidiSoundData:getFFIPointer())
-						local loopSampleCount = (sample.loopEnd - sample.loopStart)
+						sample.bidiSoundData = love.sound.newSoundData((sample.loopEnd - sample.loopStart) * 2 / sample.bytes, 8363, 16, 1)
 						
-						for i = 0, (loopSampleCount - 1) do
-							bidiSamples[i] = samples[loopSampleCount - i - 1]
-							bidiSamples[i + loopSampleCount] = samples[i]
+						local bidiSamples = ffi.cast('int16_t*', sample.bidiSoundData:getFFIPointer())
+						local loopSampleCount, loopStart, loopEnd = (sample.loopEnd - sample.loopStart), sample.loopStart, sample.loopEnd
+						
+						for i = 0, (loopSampleCount / bytes - 1) do
+							bidiSamples[i] = samples[loopEnd / bytes - i - 1]
+							bidiSamples[i + loopSampleCount / bytes] = samples[loopStart / bytes + i]
 						end
 					end
 					
