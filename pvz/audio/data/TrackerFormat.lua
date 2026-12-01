@@ -9,7 +9,7 @@ function TrackerFormat:init(moduleName)
 	self.trackerName = 'unknown'
 	
 	self.restartPosition = 0
-	self.songLength = 1
+	self.songLength = 0
 	
 	self.ticksPerRow = 5
 	self.tempo = 100

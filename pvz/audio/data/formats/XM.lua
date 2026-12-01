@@ -12,6 +12,8 @@ end
 
 local U32, S32, F32, STRING = 0, 1, 2, 3
 function XM.load(data)
+	local unpk = love.data.unpack
+	
 	local bytePos = 0
 	local function readByte(kind, count) -- todo parity and rewirte this stupid function i guess
 		local prevByte, count = bytePos, (count or 4)
@@ -19,9 +21,9 @@ function XM.load(data)
 		bytePos = (bytePos + count)
 		local v = data:sub(prevByte + 1, bytePos)
 		
-		if kind == U32 then return (love.data.unpack(count < 4 and ('<I' .. count) or '<I4', v))
-		elseif kind == S32 then return (love.data.unpack(count < 4 and ('<i' .. count) or '<i4', v))
-		elseif kind == F32 then return (love.data.unpack('f', v))
+		if kind == U32 then return (unpk(count < 4 and ('<I' .. count) or '<I4', v))
+		elseif kind == S32 then return (unpk(count < 4 and ('<i' .. count) or '<i4', v))
+		elseif kind == F32 then return (unpk('f', v))
 		elseif kind == STRING then return v end
 	end
 	
@@ -149,7 +151,7 @@ function XM.load(data)
 			
 			for i, sample in ipairs(instrument.samples) do
 				sample.sampleCount, sample.loopStart, sample.loopEnd = readByte(U32), readByte(U32), readByte(U32)
-				sample.volume, sample.fine = readByte(U32, 1), readByte(S32, 1)
+				sample.defaultVolume, sample.fine = readByte(U32, 1), readByte(S32, 1)
 				local type = readByte(U32, 1)
 				sample.pan, sample.relativeNote, sample._packing = readByte(U32, 1), readByte(S32, 1), readByte(U32, 1)
 				sample.sampleName = readByte(STRING, 22):rtrim()
@@ -168,19 +170,18 @@ function XM.load(data)
 					trace('adpcm')
 				else
 					local samples = ffi.cast('int' .. sample.bits .. '_t*', sample.soundData:getFFIPointer())
-					local bytes, up = sample.bytes, ('<i' .. sample.bytes)
+					local bytes, form = sample.bytes, ('<i' .. sample.bytes)
 					
 					local value = 0
-					for i = 0, (sample.sampleCount / sample.bytes - 1) do
-						local delta = love.data.unpack(up, data:sub(bytePos + 1, bytePos + bytes))
-						value = (value + delta)
-						bytePos = (bytePos + bytes)
+					for i = 0, (sample.sampleCount / bytes - 1) do
+						local delta = unpk(form, data:sub(bytePos + 1, bytePos + bytes))
+						value, bytePos = (value + delta), (bytePos + bytes)
 						
-						if sample.bytes == 1 then
+						if sample.bytes == 2 then
+							samples[i] = value
+						else
 							samples[i * 2] = value
 							samples[i * 2 + 1] = value
-						else
-							samples[i] = value
 						end
 					end
 					

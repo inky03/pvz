@@ -9,6 +9,17 @@ end
 
 function TrackerPlayback.play(sound)
 	table.insert(TrackerPlayback:getInstance().sounds, sound)
+	return sound
+end
+
+function TrackerPlayback.remove(sound)
+	local sounds = TrackerPlayback:getInstance().sounds
+	for i, snd in ipairs(sounds) do
+		if snd == sound then
+			table.remove(sound, i)
+			return
+		end
+	end
 end
 
 function TrackerPlayback.update(dt)

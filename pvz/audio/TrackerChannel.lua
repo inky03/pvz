@@ -30,6 +30,9 @@ function TrackerChannel:play(note) -- todo dont freaking tie this to xm(if i eve
 	if note.note == TrackerNote.OFF then
 		self.on = false
 	elseif note.note ~= TrackerNote.NONE then
+		self.currentSample = instrument.sampleMap[note.note]
+		sample = self.currentSample
+		
 		self.volumeEnvelopeFrame, self.panEnvelopeFrame = 0, 0
 		self.portaNote = TrackerNote.NONE
 		self.fadeOutVolume = 65536
@@ -38,7 +41,7 @@ function TrackerChannel:play(note) -- todo dont freaking tie this to xm(if i eve
 	end
 	
 	if note.volume ~= TrackerNote.NONE or (note.note ~= TrackerNote.OFF and note.note ~= TrackerNote.NONE) then
-		self.volume = (note.volume >= 0x10 and (note.volume - 0x10) or 0x40)
+		self.volume = (note.volume >= 0x10 and (note.volume - 0x10) or self.currentSample.defaultVolume)
 		self.targetVolume = self.volume
 	end
 	
@@ -49,10 +52,7 @@ function TrackerChannel:play(note) -- todo dont freaking tie this to xm(if i eve
 	end
 	
 	if note.note ~= TrackerNote.NONE and note.note ~= TrackerNote.OFF and self.portaNote == TrackerNote.NONE then
-		self.currentSample = instrument.sampleMap[note.note]
 		self.note, self.targetNote = note.note, note.note
-		
-		sample = self.currentSample
 	end
 	
 	self:updateSource()
@@ -90,8 +90,6 @@ function TrackerChannel:updateSource(dt)
 	local sample = self.currentSample
 	if not sample then return end
 	
-	if dt then self.volumeEnvelopeFrame = (self.volumeEnvelopeFrame + dt) end
-	
 	local envelopeVolume, arpeggioOffset = 64, 0
 	
 	local instrument = self.currentInstrument
@@ -114,14 +112,15 @@ function TrackerChannel:updateSource(dt)
 			arpeggioOffset = math.lerp(self.arpeggioHigh, self.arpeggioLow, math.wrap(self.arpeggio, 0, 1))
 			self.arpeggio = math.max(self.arpeggio - dt, 0)
 		end
+		
+		self.volumeEnvelopeFrame = (self.volumeEnvelopeFrame + dt)
 	end
 	
-	self.source:setVolume(self.sound.channelMute[self.id] and 0 or math.max(self.fadeOutVolume / 65536 * sample.volume / 64 * self.volume / 64 * envelopeVolume / 64 * self.sound.channelVolume[self.id] / 64, 0))
+	self.source:setVolume(self.sound.channelMute[self.id] and 0 or (self.fadeOutVolume / 65536 * self.volume / 64 * envelopeVolume / 64 * self.sound.channelVolume[self.id] / 64 * Sound.musicVolume))
 	self.source:setPitch(TrackerNote.noteToPitch(self.note + sample.fine / 0x80 + sample.relativeNote - self.baseNote + arpeggioOffset))
 	
 	if dt then
-		local dtNote = (dt / self.sound.ticksPerRow * self.noteSpeed) -- this is prob awfully incorrect but it sounds accurate enough
-		self.volume, self.note = (self.volume + math.clamp(self.targetVolume - self.volume, -dt * 10, dt * 10)), (self.note + math.clamp(self.targetNote - self.note, -dtNote, dtNote))
+		self.volume, self.note = math.lerp(self.volume, self.targetVolume, dt / (self.sound.ticksPerRow - 1)), math.lerp(self.note, self.targetNote, math.min(dt * self.noteSpeed / 12, 1))
 	end
 end
 
@@ -144,8 +143,12 @@ end
 function TrackerChannel:processEffect(effect, param, note)
 	if effect == 0x00 then -- arpeggio
 		self.arpeggio, self.arpeggioLow, self.arpeggioHigh = self.sound.ticksPerRow, bit.rshift(param, 4), bit.band(param, 0xf)
+	elseif effect == 0xb and self.sound.canSetPosition then -- set position
+		self.sound.setPositionNext = (param + 1)
 	elseif effect == 0xc then -- set volume
 		self.volume, self.targetVolume = param, param
+	elseif effect == 0xd and self.sound.canSetPosition then -- pattern break
+		self.sound.setPositionNext, self.sound.setPositionRow = (self.sound.songIndex + 1), (param + 1)
 	elseif effect == 0xe then
 		local type = bit.band(param, 0xf0)
 		local val = bit.band(param, 0x0f)
@@ -158,17 +161,19 @@ function TrackerChannel:processEffect(effect, param, note)
 	if param == TrackerNote.NONE then return end
 	
 	if effect == 0x01 then -- porta up
-		self.note, self.targetNote = (self.targetNote + param / 8), self.note
+		self.note, self.targetNote = (self.targetNote + param / 8)
+		self.targetNote = self.note
 	elseif effect == 0x02 then -- porta down
-		self.note, self.targetNote = (self.targetNote - param / 8), self.note
+		self.note, self.targetNote = (self.targetNote - param / 8)
+		self.targetNote = self.note
 	elseif effect == 0x03 then -- porta slide
 		if note ~= TrackerNote.NONE then self.portaNote = note end
 		
-		local delta = (param / 3)
-		self.targetNote, self.noteSpeed = (self.targetNote + math.clamp(self.portaNote - self.targetNote, -delta, delta)), (1 + math.abs(delta))
+		local delta = (param * self.sound.ticksPerRow / 12)
+		self.targetNote, self.noteSpeed = (self.targetNote + math.clamp(self.portaNote - self.targetNote, -delta, delta)), param
 	elseif effect == 0xa then -- volume slide
 		local delta = (bit.rshift(param, 4) - bit.band(param, 0xf))
-		self.targetVolume = math.clamp(self.targetVolume + delta * 4, 0, 64)
+		self.targetVolume = math.clamp(self.targetVolume + delta * self.sound.ticksPerRow, 0, 64)
 	elseif effect == 0xf then -- tempo
 		if param < 0x20 then
 			self.sound.ticksPerRow = param
@@ -179,7 +184,7 @@ function TrackerChannel:processEffect(effect, param, note)
 end
 
 function TrackerChannel:update(dt)
-	local dt = (dt * self.sound.tempo / 2.5)
+	dt = (dt * self.sound.tempo / 2.5)
 	
 	if self.delay > 0 then
 		self.delay = math.max(0, self.delay - dt)
@@ -191,6 +196,14 @@ function TrackerChannel:update(dt)
 	
 	self:updateSource(dt)
 	self:queueLoop()
+end
+
+function TrackerChannel:destroy()
+	local source = self.source
+	self.source = nil
+	
+	source:stop()
+	source:release()
 end
 
 return TrackerChannel

@@ -13,6 +13,7 @@ local Cache = {
 		font = {}; -- data type
 		reanim = {};
 		particles = {};
+		mod = {};
 		
 		levels = {}; -- module
 		entities = {};
@@ -163,6 +164,31 @@ function Cache.sound(snd, eval, kind)
 	end
 	
 	return cached.sounds[key]
+end
+
+function Cache.mod(snd)
+	local t = os.clock()
+	local key = snd:lower()
+	if not cached.mod[key] then
+		local fpathXm = Cache.path('sounds/' .. snd .. '.xm')
+		local fpathMo3 = Cache.path('sounds/' .. snd .. '.mo3')
+		local format = ''
+		
+		if love.filesystem.getInfo(fpathXm) then
+			format = 'Extended Module'
+			cached.mod[key] = XM.fromPath(fpathXm)
+		elseif love.filesystem.getInfo(fpathMo3) then
+			trace('MO3 currently unsupported') -- 🥺
+			return Cache.unknownMod
+		end
+		if not cached.mod[key] then
+			trace('Resource for ' .. snd .. ' doesn\'t exist')
+			return Cache.unknownMod
+		end
+		trace(('%s Module (%s) (%.2fms)'):format(snd, format, (os.clock() - t) * 1000))
+	end
+	
+	return cached.mod[key]
 end
 
 function Cache.reanim(kind, folder)
@@ -355,6 +381,7 @@ function Cache.createDefaults()
 	Cache.unknownParticle = Particles:new()
 	Cache.unknownReanim = Reanim:new()
 	Cache.unknownFont = FontData:new()
+	Cache.unknownMod = TrackerFormat:new()
 end
 
 return Cache

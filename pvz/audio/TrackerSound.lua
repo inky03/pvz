@@ -13,6 +13,8 @@ function TrackerSound:init(container)
 	self.songIndex = 1
 	self.songLength = container.songLength
 	
+	self.canSetPosition, self.setPositionNext, self.setPositionRow = true, nil, 1
+	
 	self.patterns = container.patterns
 	self.channelCount = container.channelCount
 	self.channels = table.populate(container.channelCount, function(i) return TrackerChannel:new(i, self) end, true)
@@ -34,20 +36,34 @@ function TrackerSound:muteChannel(index, mute)
 end
 
 function TrackerSound:setSongIndex(index)
-	self.songIndex = index
+	if self.songLength == 0 then return end
+	
+	self.songIndex = math.wrap(index, 1, self.songLength)
 	self:setPatternIndex(self.container.patternOrder[index])
 end
 
 function TrackerSound:setPatternIndex(index)
-	self.patternIndex = index
+	if self.songLength == 0 or #self.patterns == 0 then return end
+	
+	self.patternIndex = math.wrap(index, 1, #self.patterns)
 	self.pattern = self.patterns[self.patternIndex]
 end
 
 function TrackerSound:update(dt)
-	local prevRow = self.row
-	self.row = (self.row + dt * self.tempo / 2.5 / self.ticksPerRow) -- hello https://modarchive.org/forums/index.php?topic=2095.0
+	if self.songLength == 0 then return end
 	
-	if self.row > self.pattern.rowCount then
+	self:updateRow(dt * self.tempo / 2.5 / self.ticksPerRow)
+	
+	for i = 1, self.channelCount do
+		self.channels[i]:update(dt)
+	end
+end
+
+function TrackerSound:updateRow(dt)
+	local prevRow = self.row
+	self.row = (self.row + dt) -- hello https://modarchive.org/forums/index.php?topic=2095.0
+	
+	if self.row >= (self.pattern.rowCount + 1) then
 		self:process(self.pattern.rowCount, prevRow)
 		
 		self.row = (self.row - self.pattern.rowCount)
@@ -57,22 +73,36 @@ function TrackerSound:update(dt)
 	else
 		self:process(self.row, prevRow)
 	end
-	
-	for i = 1, self.channelCount do
-		self.channels[i]:update(dt)
-	end
 end
 
 function TrackerSound:process(row, prevRow)
 	local curRow, toRow = math.ceil(prevRow - 1), math.floor(row - 1)
 	
 	while curRow <= toRow do
-		curRow = (curRow + 1)
+		if self.setPositionNext then
+			local rowM = (row % 1)
+			local offset = (toRow - curRow)
+			
+			self.row = self.setPositionRow
+			self:setSongIndex(self.setPositionNext)
+			self.setPositionNext, self.setPositionRow = nil, 1
+			
+			return self:updateRow(rowM + offset)
+		else
+			curRow = (curRow + 1)
+		end
 		
 		for i = 1, self.channelCount do
 			self.channels[i]:play(self.pattern.rows[i][curRow])
 		end
 	end
+end
+
+function TrackerSound:destroy()
+	for i = 1, self.channelCount do self.channels[i]:destroy() end
+	self.songLength = 0
+	
+	TrackerPlayback.remove(self)
 end
 
 return TrackerSound
