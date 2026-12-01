@@ -250,7 +250,7 @@ function drawDebug()
 	
 	love.graphics.setCanvas(debugCanvas)
 	
-	local text = ('LOVE %d.%d.%d\n%s\n%s, %d fps, %d mb, %d object, %d draw'):format(major, minor, rev, rendererInfo[4], rendererInfo[1], fps, ((stats.texturememory / 1024) + gc) / 1024, objs, stats.drawcalls)
+	local text = ('LOVE %d.%d.%d\n%s\n%s, %d fps, %dmb gc, %dmb tex, %d object, %d draw'):format(major, minor, rev, rendererInfo[4], rendererInfo[1], fps, gc / 1024, stats.texturememory / 1024 / 1024, objs, stats.drawcalls)
 	love.graphics.setColor(1, 1, 1)
 	debugInfo:setText(text)
 	debugInfo:draw(5, 5)
