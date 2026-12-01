@@ -151,6 +151,8 @@ function love.run()
 			end
 		end
 		
+		TrackerPlayback.update(love.timer.getDelta())
+		
 		if redraw and love.graphics and love.graphics.isActive() then
 			love.graphics.origin()
 			love.graphics.clear(love.graphics.getBackgroundColor())

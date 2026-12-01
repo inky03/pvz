@@ -1,5 +1,6 @@
 local Sound = {}
 
+Sound.musicVolume = 1
 Sound.volume = 1
 
 function Sound.play(path, deviation, pitch, kind, autoPlay)

@@ -28,7 +28,7 @@ function PauseMenu:init(superState)
 	self.fullscreenOption = self.dialogBox:addElement(CheckBox:new(0, 207, 'Full Screen', nil, nil, isFullscreen))
 	self.fullscreenOption:center(true, false)
 	
-	self.musicOption = self.dialogBox:addElement(Slider:new(0, 128, 'Music', 220, nil, 1))
+	self.musicOption = self.dialogBox:addElement(Slider:new(0, 128, 'Music', 220, function(progress) Sound.musicVolume = progress end, Sound.musicVolume))
 	self.musicOption:center(true, false)
 	self.musicOption = self.dialogBox:addElement(Slider:new(0, 157, 'Sound', 220, function(progress) Sound.volume = progress end, Sound.volume))
 	self.musicOption:center(true, false)

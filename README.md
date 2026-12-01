@@ -17,6 +17,18 @@ this repository does **not** contain the game assets, but are required for it to
 you might now test the project as any other love2d project. if everything is done correctly, it should work (somewhat!)
 
 
+### music
+
+> [!IMPORTANT]
+> ONLY .XM IS SUPPORTED CURRENTLY!! it s also only reimplemented to the extent its used in pvz currently and is still unfinished so expect a lack of features for the time being.
+
+pvz's music is stored as mo3 (xm container); you must first decompress it for playback in this project!!!
+
+the most accessible way is by opening the file in [OpenMPT](https://openmpt.org/) and resaving it as xm.
+
+(its planned for this step to not be necessary in the future...)
+
+
 ## thanks
 
 - [PopCap](https://www.ea.com/es-mx/ea-studios/popcap) and the Plants Vs. Zombies team for the original game & franchise
@@ -45,4 +57,5 @@ you might now test the project as any other love2d project. if everything is don
 - finish the entire freaking game
 - implement Particles (IN PROGRESS)
 - improve Reanimations (attaching particles ~~and more reanimations~~ (that sorta works now))
-- bass.dll...?
+- use libopenmpt for tracker playback whenever available (maybe )
+- thread tracker playback (if its even  possible )
