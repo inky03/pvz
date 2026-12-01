@@ -1,5 +1,7 @@
 local ReadySetPlantCutscene = Cutscene:extend('ReadySetPlantCutscene')
 
+ReadySetPlantCutscene.duration = 2000
+
 function ReadySetPlantCutscene:init(challenge)
 	Cutscene.init(self, challenge)
 	

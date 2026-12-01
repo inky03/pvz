@@ -166,7 +166,7 @@ function Cache.sound(snd, eval, kind)
 	return cached.sounds[key]
 end
 
-function Cache.mod(snd)
+function Cache.mod(snd, eval)
 	local t = os.clock()
 	local key = snd:lower()
 	if not cached.mod[key] then
@@ -182,6 +182,8 @@ function Cache.mod(snd)
 			return Cache.unknownMod
 		end
 		if not cached.mod[key] then
+			if eval then return nil end
+			
 			trace('Resource for ' .. snd .. ' doesn\'t exist')
 			return Cache.unknownMod
 		end

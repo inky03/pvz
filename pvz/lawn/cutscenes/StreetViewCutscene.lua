@@ -10,6 +10,8 @@ StreetViewCutscene.panLeftX = 220
 
 StreetViewCutscene.panCurve = Curve.QUAD_IN_OUT
 
+StreetViewCutscene.duration = StreetViewCutscene.timePanLeftEnd
+
 function StreetViewCutscene:init(challenge)
 	Cutscene.init(self, challenge)
 	
@@ -33,7 +35,7 @@ function StreetViewCutscene:update(dt)
 		self.houseMessage.transform.alpha = math.max(self.houseMessage.transform.alpha - dt * 10, 0)
 	end
 	
-	if self.counter >= 6000 then
+	if self.counter >= self.duration then
 		self:finish()
 	end
 end

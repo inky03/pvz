@@ -1,5 +1,7 @@
 local Cutscene = UIContainer:extend('Cutscene')
 
+Cutscene.duration = 0
+
 function Cutscene:init(state)
 	UIContainer.init(self, 0, 0, state.w, state.h)
 	
@@ -11,7 +13,7 @@ end
 function Cutscene:update(dt)
 	UIContainer.update(self, dt)
 	
-	self.counter = (self.counter + dt * Constants.tickPerSecond * 10)
+	self.counter = math.min(self.counter + dt * Constants.tickPerSecond * 10, self.duration)
 end
 
 function Cutscene:finish()

@@ -5,6 +5,8 @@ function TrackerChannel:init(id, sound)
 	self.sound = sound
 	self.id = id
 	
+	self.paused = false
+	
 	self.note, self.targetNote, self.noteSpeed = TrackerNote.NONE, TrackerNote.NONE, 1
 	self.volume, self.targetVolume, self.fadeOutVolume = 64, 64, 65536
 	self.arpeggio, self.arpeggioLow, self.arpeggioHigh = 0, 0, 0
@@ -19,8 +21,14 @@ function TrackerChannel:init(id, sound)
 	self.baseNote = TrackerNote.KEY.C5
 end
 
+function TrackerChannel:pause(paused)
+	self.paused = (paused == nil and true or paused)
+	
+	if self.paused then self.source:pause() else self.source:play() end
+end
+
 function TrackerChannel:play(note) -- todo dont freaking tie this to xm(if i ever add support for more formats anyway)
-	if not note or note.note == TrackerNote.NONE and note.volume == TrackerNote.NONE and note.effect == TrackerNote.NONE and note.param == TrackerNote.NONE then return end
+	if self.paused or not note or note.note == TrackerNote.NONE and note.volume == TrackerNote.NONE and note.effect == TrackerNote.NONE and note.param == TrackerNote.NONE then return end
 	
 	local instrument, sample = note.instrument, nil
 	local porta, sampleOffset = false, 0
@@ -116,11 +124,11 @@ function TrackerChannel:updateSource(dt)
 		self.volumeEnvelopeFrame = (self.volumeEnvelopeFrame + dt)
 	end
 	
-	self.source:setVolume(self.sound.channelMute[self.id] and 0 or (self.fadeOutVolume / 65536 * self.volume / 64 * envelopeVolume / 64 * self.sound.channelVolume[self.id] / 64 * Sound.musicVolume))
+	self.source:setVolume(self.sound.channelMute[self.id] and 0 or (self.fadeOutVolume / 65536 * self.volume / 64 * envelopeVolume / 64 * self.sound.globalVolume / 64 * self.sound.channelVolume[self.id] / 64 * Sound.musicVolume))
 	self.source:setPitch(TrackerNote.noteToPitch(self.note + sample.fine / 0x80 + sample.relativeNote - self.baseNote + arpeggioOffset))
 	
 	if dt then
-		self.volume, self.note = math.lerp(self.volume, self.targetVolume, dt / (self.sound.ticksPerRow - 1)), math.lerp(self.note, self.targetNote, math.min(dt * self.noteSpeed / 12, 1))
+		self.volume, self.note = math.lerp(self.volume, self.targetVolume, dt / (self.sound.ticksPerRow - 1) / 2), math.lerp(self.note, self.targetNote, math.min(dt * self.noteSpeed / 12, 1))
 	end
 end
 
@@ -184,14 +192,14 @@ function TrackerChannel:processEffect(effect, param, note)
 end
 
 function TrackerChannel:update(dt)
+	if self.paused then return end
+	
 	dt = (dt * self.sound.tempo / 2.5)
 	
 	if self.delay > 0 then
 		self.delay = math.max(0, self.delay - dt)
 		
-		if self.delay <= 0 then
-			self.source:play()
-		end
+		if self.delay <= 0 then self.source:play() end
 	end
 	
 	self:updateSource(dt)

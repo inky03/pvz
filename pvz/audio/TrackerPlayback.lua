@@ -7,7 +7,7 @@ function TrackerPlayback:init()
 	self.sounds = {}
 end
 
-function TrackerPlayback.play(sound)
+function TrackerPlayback.add(sound)
 	table.insert(TrackerPlayback:getInstance().sounds, sound)
 	return sound
 end

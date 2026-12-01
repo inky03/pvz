@@ -8,6 +8,8 @@ LawnPrepareCutscene.lawnMowerDuration = 250
 
 LawnPrepareCutscene.curve = Curve.QUAD_IN_OUT
 
+LawnPrepareCutscene.duration = math.max(LawnPrepareCutscene.timeSeedBankEnd, LawnPrepareCutscene.lawnMowerStart[1] + LawnPrepareCutscene.lawnMowerDuration)
+
 function LawnPrepareCutscene:init(challenge)
 	Cutscene.init(self, challenge)
 	
@@ -28,7 +30,7 @@ function LawnPrepareCutscene:update(dt)
 	self.state.seeds.y = math.round(Curve.animate(self.timeSeedBankStart, self.timeSeedBankEnd, self.counter, -self.state.seeds.h, 0, self.curve))
 	
 	local fogFinished = (not self.state.fog or self.state.fogBlownCountdown <= 0)
-	if self.counter >= self.timeSeedBankEnd and self.counter >= self.lawnMowerStart[1] + self.lawnMowerDuration and fogFinished then
+	if self.counter >= self.duration and fogFinished then
 		self:finish()
 	end
 end

@@ -125,6 +125,10 @@ function Animation:setFrameRate(fps)
 	self.speed = (fps / self.reanim.fps / self.controller.speed)
 end
 
+function Animation:getDurationInSeconds()
+	return (self.length / (self.fps * self.speed * self.controller.speed))
+end
+
 function Animation:setTrack(track, after)
 	if not track then return end
 	

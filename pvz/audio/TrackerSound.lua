@@ -21,6 +21,9 @@ function TrackerSound:init(container)
 	self.channelMute = table.populate(container.channelCount, false)
 	self.channelVolume = table.populate(container.channelCount, 64)
 	
+	self.justStarted = 2
+	self.paused = false
+	
 	self:setSongIndex(1)
 end
 
@@ -31,8 +34,28 @@ end
 function TrackerSound:soloChannel(index)
 	for i = 1, self.channelCount do self.channelMute[i] = (i ~= index) end
 end
+function TrackerSound:setChannelVolume(index, volume)
+	self.channelVolume[index] = (volume or 64)
+end
 function TrackerSound:muteChannel(index, mute)
 	self.channelMute[index] = (mute == nil and true or mute)
+end
+function TrackerSound:unmuteChannel(index, mute)
+	self:muteChannel(index, false)
+end
+
+function TrackerSound:pause(paused)
+	self.paused = (paused == nil and true or paused)
+	
+	for i = 1, self.channelCount do self.channels[i]:pause(self.paused) end
+	
+	if not self.paused then self.justStarted = 1 end
+end
+function TrackerSound:resume()
+	TrackerSound:pause(false)
+end
+function TrackerSound:play()
+	TrackerSound:pause(false)
 end
 
 function TrackerSound:setSongIndex(index)
@@ -50,7 +73,11 @@ function TrackerSound:setPatternIndex(index)
 end
 
 function TrackerSound:update(dt)
-	if self.songLength == 0 then return end
+	if self.songLength == 0 or self.paused then return end
+	if self.justStarted > 0 then
+		self.justStarted = (self.justStarted - 1)
+		dt = 0
+	end
 	
 	self:updateRow(dt * self.tempo / 2.5 / self.ticksPerRow)
 	

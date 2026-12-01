@@ -34,12 +34,15 @@ function Signal:removeAll()
 end
 
 function Signal:dispatch(...)
-	for i = 1, #self.listeners do
+	local i = 1
+	while i <= #self.listeners do
 		local listener = self.listeners[i]
 		listener.fun(...)
+		
 		if listener.once then
 			table.remove(self.listeners, i)
-			i = i - 1
+		else
+			i = i + 1
 		end
 	end
 end

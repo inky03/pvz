@@ -1,5 +1,7 @@
 local SodRollCutscene = Cutscene:extend('SodRollCutscene')
 
+SodRollCutscene.duration = 2000
+
 function SodRollCutscene:init(challenge, sodRows)
 	Cutscene.init(self, challenge)
 	

@@ -29,6 +29,8 @@ Challenge.streetZombieGridSize = {
 	y = 90;
 }
 
+Challenge.introMusicFadeOut = 2000
+
 function Challenge:init(challenge)
 	State.init(self)
 	
@@ -55,9 +57,7 @@ function Challenge:init(challenge)
 	
 	self.lawn = self:addElement(self.lawn:new(self, 0, 0))
 	self.seeds = self:addElement(SeedBank:new(self.lawn, 10, 0, self.flags.startingSun))
-	self.pauseButton = self:addElement(Button:new(681, -10, Strings:get('MENU_BUTTON'), function(button)
-		self:openSubState(PauseMenu)
-	end))
+	self.pauseButton = self:addElement(Button:new(681, -10, Strings:get('MENU_BUTTON'), function(button) self:pauseGame() end))
 	
 	self.waveMeter = self:addElement(WaveMeter:new())
 	self.waveMeter:setPosition(gameWidth - 42 - self.waveMeter.w, gameHeight - 25)
@@ -103,11 +103,25 @@ function Challenge:init(challenge)
 	self.challengeDebug = true
 	
 	self.seeds:kill()
+	self.onStartCutscene:addOnce(function(_) self:startIntroMusic() end)
 	self.onStartCutscene:add(function(_) self:stopChallenge(challenge) end, 'stopChallenge')
 	self.onCutscenesFinished:add(function() self:startChallenge(challenge) end, 'startChallenge')
 	self:queueCutscenes(challenge)
 	
-	trace('Challenge ' .. self.challenge)
+	self.cutsceneTime, self.cutsceneDuration = 0, 0
+	for i = 1, #self.cutscenes do self.cutsceneDuration = (self.cutsceneDuration + self.cutscenes[i].kind.duration) end
+end
+function Challenge:destroy()
+	State.destroy(self)
+	
+	if self.music then self.music:destroy() end
+end
+function Challenge:pauseGame()
+	if self.music then self.music:pause() end
+	
+	self.onCloseSubState:addOnce(function() if self.music then self.music:pause(false) end end)
+	
+	self:openSubState(PauseMenu)
 end
 
 function Challenge:queueCutscenes(challenge)
@@ -116,12 +130,26 @@ function Challenge:queueCutscenes(challenge)
 	self:queueCutscene(ReadySetPlantCutscene)
 end
 
+function Challenge:startIntroMusic()
+	self.introMusic = Sound.play('mainmusic')
+	self.introMusic:setSongIndex(122 + 1)
+end
+function Challenge:startMusic()
+	self.music = Sound.play('mainmusic')
+	
+	for i = 25, 30 do self.music:muteChannel(i) end
+end
+
 function Challenge:startChallenge()
 	if self.challengeStarted then return end
+	
+	if self.introMusic then self.introMusic = self.introMusic:destroy() end
 	
 	self.challengeStarted = true
 	self.challengeText:revive()
 	self.pauseButton:revive()
+	
+	self:startMusic()
 end
 function Challenge:stopChallenge()
 	self.challengeStarted = false
@@ -279,12 +307,20 @@ function Challenge:clearStreetZombies()
 end
 
 function Challenge:update(dt)
+	local cut = self.activeCutscene
+	local counter = (cut and cut.counter or 0)
+	
 	if not State.update(self, dt) then return false end
+	
+	if cut ~= self.activeCutscene and self.activeCutscene then self.cutsceneTime = (self.cutsceneTime + self.activeCutscene.counter) end
+	if cut then self.cutsceneTime = (self.cutsceneTime + cut.counter - counter) end
 	
 	if self.challengeStarted and not self.challengeCompleted then
 		self:updateSun(dt)
 		self:updateChallenge(dt)
 		self:updateWaveMeter(dt)
+	elseif self.introMusic then
+		self.introMusic.globalVolume = math.clamp(math.remap(self.cutsceneTime, self.cutsceneDuration - self.introMusicFadeOut, self.cutsceneDuration, 64, 0), 0, 64)
 	end
 	
 	return true

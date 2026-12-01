@@ -265,6 +265,10 @@ function AnimationController:getFrame()
 	return self._cur
 end
 
+function AnimationController:getDurationInSeconds()
+	return self._cur:getDurationInSeconds()
+end
+
 function AnimationController:getLayer(find)
 	return self.current:getLayer(find)
 end
