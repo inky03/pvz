@@ -124,7 +124,7 @@ function XM.load(data)
 			for i = 1, 96 do instrument.sampleMap[i] = instrument.samples[readByte(U32, 1) + 1] end
 			
 			for i = 1, (48 / 4) do table.insert(instrument.volume.envelope, { frame = readByte(U32, 2); y = readByte(U32, 2); }) end
-			for i = 1, (48 / 4) do table.insert(instrument.pan.envelope, { frame = readByte(U32, 2); y = readByte(U32, 2); }) end
+			for i = 1, (48 / 4) do table.insert(instrument.pan.envelope, { frame = readByte(U32, 2); y = (readByte(U32, 2) - 0x20); }) end
 			
 			local volumePoints, panPoints = readByte(U32, 1), readByte(U32, 1)
 			if volumePoints > (48 / 4) or panPoints > (48 / 4) then error('Too many envelope points') end
@@ -153,7 +153,7 @@ function XM.load(data)
 				sample.sampleCount, sample.loopStart, sample.loopEnd = readByte(U32), readByte(U32), readByte(U32)
 				sample.defaultVolume, sample.fine = readByte(U32, 1), readByte(S32, 1)
 				local type = readByte(U32, 1)
-				sample.pan, sample.relativeNote, sample._packing = readByte(U32, 1), readByte(S32, 1), readByte(U32, 1)
+				sample.pan, sample.relativeNote, sample._packing = (readByte(U32, 1) - 0x80), readByte(S32, 1), readByte(U32, 1)
 				sample.sampleName = readByte(STRING, 22):rtrim()
 				
 				sample.loopType, sample.bits = bit.band(type, 0b11), (bit.band(type, 0x10) == 0 and 8 or 16)

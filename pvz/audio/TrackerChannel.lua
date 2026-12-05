@@ -98,17 +98,18 @@ function TrackerChannel:updateSource(dt)
 	local sample = self.currentSample
 	if not sample then return end
 	
-	local envelopeVolume, arpeggioOffset = 64, 0
+	local envelopeVolume, panOffset, arpeggioOffset = 64, 0, 0
 	
 	local instrument = self.currentInstrument
 	if instrument.volume.loopType > 0 then --TODO more envelope stuff
-		local sustainPoint = instrument.volume.envelope[instrument.volume.sustain + 1]
+		local volumeSustainPoint = instrument.volume.envelope[instrument.volume.sustain + 1]
+		local panSustainPoint = instrument.pan.envelope[instrument.pan.sustain + 1]
 		
-		if sustainPoint and self.on then
-			self.volumeEnvelopeFrame = math.min(self.volumeEnvelopeFrame, sustainPoint.frame)
-		end
+		if volumeSustainPoint and self.on then self.volumeEnvelopeFrame = math.min(self.volumeEnvelopeFrame, volumeSustainPoint.frame) end
+		if panSustainPoint and self.on then self.panEnvelopeFrame = math.min(self.panEnvelopeFrame, panSustainPoint.frame) end
 		
 		envelopeVolume = TrackerChannel.evaluateEnvelope(instrument.volume.envelope, self.volumeEnvelopeFrame)
+		panOffset = TrackerChannel.evaluateEnvelope(instrument.pan.envelope, self.panEnvelopeFrame)
 	end
 	
 	if dt then
@@ -121,11 +122,12 @@ function TrackerChannel:updateSource(dt)
 			self.arpeggio = math.max(self.arpeggio - dt, 0)
 		end
 		
-		self.volumeEnvelopeFrame = (self.volumeEnvelopeFrame + dt)
+		self.volumeEnvelopeFrame, self.panEnvelopeFrame = (self.volumeEnvelopeFrame + dt), (self.panEnvelopeFrame + dt)
 	end
 	
 	self.source:setVolume(self.sound.channelMute[self.id] and 0 or (self.fadeOutVolume / 65536 * self.volume / 64 * envelopeVolume / 64 * self.sound.globalVolume / 64 * self.sound.channelVolume[self.id] / 64 * Sound.musicVolume))
 	self.source:setPitch(TrackerNote.noteToPitch(self.note + sample.fine / 0x80 + sample.relativeNote - self.baseNote + arpeggioOffset))
+	self.source:setPosition((sample.pan + panOffset) / 0x80, 0, 1)
 	
 	if dt then
 		self.volume, self.note = math.lerp(self.volume, self.targetVolume, dt / (self.sound.ticksPerRow - 1) / 2), math.lerp(self.note, self.targetNote, math.min(dt * self.noteSpeed / 12, 1))
