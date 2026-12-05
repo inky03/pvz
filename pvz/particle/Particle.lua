@@ -11,7 +11,7 @@ Particle.triangle.mesh = love.graphics.newMesh(Particle.triangle.vert, 'strip', 
 function Particle:init(kind, x, y)
 	UIContainer.init(self, x, y, 50, 50)
 	
-	self.canClickChildren = false
+	self.canClick, self.canClickChildren = false, false
 	
 	self.speed = 1
 	self.images = {}
